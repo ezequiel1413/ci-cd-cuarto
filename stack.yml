@@ -1,0 +1,26 @@
+version: '3.9'
+
+services:
+  byron:
+    image: ghcr.io/byronmoreno/ci-cd-cuarto-a:1.0.0
+    networks:
+      - traefik-public
+    deploy:
+      replicas: 1
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.byron.entrypoints=http"
+        - "traefik.http.routers.byron.rule=Host(`byron.byronrm.com`)"
+        - "traefik.http.middlewares.byron-https-redirect.redirectscheme.scheme=https"
+        - "traefik.http.routers.byron.middlewares=byron-https-redirect"
+        - "traefik.http.routers.byron-secure.entrypoints=https"
+        - "traefik.http.routers.byron-secure.rule=Host(`byron.byronrm.com`)"
+        - "traefik.http.routers.byron-secure.tls=true"
+        - "traefik.http.routers.byron-secure.tls.certresolver=http"
+        - "traefik.http.routers.byron-secure.service=byron"
+        - "traefik.http.services.byron.loadbalancer.server.port=5000"
+        - "traefik.docker.network=traefik-public"
+
+networks:
+  traefik-public:
+    external: true

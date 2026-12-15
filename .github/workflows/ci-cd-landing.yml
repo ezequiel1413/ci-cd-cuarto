@@ -1,0 +1,54 @@
+name: Python application landing
+
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  packages: write
+ 
+jobs:
+  mi-ci-cd:
+    #Desplegar el runner
+    runs-on: ubuntu-latest
+    #Instalar y configurar python 3.14
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python 3.14
+      uses: actions/setup-python@v3
+      with:
+        python-version: "3.14"
+
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+    
+    - name: Construir la imagen
+      run: docker build -t ghcr.io/byronmoreno/ci-cd-cuarto-b:1.0.0 .
+
+    - name: Login hacia github container registry
+      run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{github.actor}} --password-stdin
+
+    - name: Subir la imagen
+      run: docker push ghcr.io/byronmoreno/ci-cd-cuarto-b:1.0.0
+    
+    - name: Probar conexión SSH
+      uses: appleboy/ssh-action@v1
+      with:
+        host: ${{secrets.VPS_HOST}}
+        username: ${{secrets.VPS_USER}}
+        password: ${{secrets.PASSWOR_USER}}
+        port: ${{secrets.VPS_SSH_PORT}}
+        script: |
+          echo "✅ Conexión exitosa desde GitHub Actions"
+          ls
+    - name: Pasar archivos al servidor via scp
+      uses: appleboy/scp-action@v1
+      with:
+        host: ${{secrets.VPS_HOST}}
+        username: ${{secrets.VPS_USER}}
+        password: ${{secrets.PASSWOR_USER}}
+        port: ${{secrets.VPS_SSH_PORT}}
+        source: "Dockerfile,stack.yml"
+        target: "/home/${{secrets.VPS_USER}}/desplegar"
+        
